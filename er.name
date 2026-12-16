@@ -1,0 +1,50 @@
+warning: in the working copy of 'docs/oci-setup.md', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/docs/oci-setup.md b/docs/oci-setup.md[m
+[1mindex 0b9acef..2f09f4b 100644[m
+[1m--- a/docs/oci-setup.md[m
+[1m+++ b/docs/oci-setup.md[m
+[36m@@ -79,3 +79,7 @@[m [mcurl -X POST "https://discord.com/api/v10/applications/$APP_ID/commands" \[m
+ ```[m
+ [m
+ `control-ack-go` reenvÃ­a el nombre del comando y `control-worker` elige la VM segÃºn el sufijo `-mods`.[m
+[32m+[m
+[32m+[m[32m## Evitar que Discord falle por arranque en frío[m
+[32m+[m
+[32m+[m[32mDiscord exige respuesta en 3 segundos. Si la Function control-ack-go lleva minutos sin usarse, su arranque en frío supera ese límite. Se resuelve con un Health Check de OCI (HTTP GET cada minuto a la ruta /discord/interactions del API Gateway), que obliga a permitir GET en esa ruta. Además, el aviso al worker se envía antes de responder, porque OCI congela el contenedor al terminar la respuesta y un envío en segundo plano puede perderse.[m
+[1mdiff --git a/functions/control-ack-go/Dockerfile b/functions/control-ack-go/Dockerfile[m
+[1mindex 08f5c95..2325e9d 100644[m
+[1m--- a/functions/control-ack-go/Dockerfile[m
+[1m+++ b/functions/control-ack-go/Dockerfile[m
+[36m@@ -1,8 +1,9 @@[m
+ FROM fnproject/go:1.23-dev as build-stage[m
+ WORKDIR /function[m
+[31m-RUN microdnf install -y git ca-certificates && microdnf clean all[m
+ WORKDIR /go/src/func/[m
+ ENV GO111MODULE=on[m
+[32m+[m[32mENV GOPROXY=https://proxy.golang.org,direct[m
+[32m+[m[32mENV GOSUMDB=sum.golang.org[m
+ COPY . .[m
+ RUN go get github.com/fnproject/fdk-go@latest[m
+ RUN go mod tidy[m
+[1mdiff --git a/functions/control-ack-go/func.go b/functions/control-ack-go/func.go[m
+[1mindex d135347..47afd11 100644[m
+[1m--- a/functions/control-ack-go/func.go[m
+[1m+++ b/functions/control-ack-go/func.go[m
+[36m@@ -99,7 +99,7 @@[m [mcase 1:[m
+ writeJSON(out, 200, `{"type":1}`)[m
+ return[m
+ case 2:[m
+[31m-go dispararWorker(payload.Data.Name, payload.Token, payload.ChannelID)[m
+[32m+[m[32mdispararWorker(payload.Data.Name, payload.Token, payload.ChannelID)[m
+ writeJSON(out, 200, `{"type":5}`)[m
+ return[m
+ default:[m
+[36m@@ -128,7 +128,7 @@[m [mreturn[m
+ req.Header.Set("Content-Type", "application/json")[m
+ req.Header.Set("x-internal-secret", sharedSecret)[m
+ [m
+[31m-client := &http.Client{Timeout: 2 * time.Second}[m
+[32m+[m[32mclient := &http.Client{Timeout: 1500 * time.Millisecond}[m
+ _, err = client.Do(req)[m
+ if err != nil {[m
+ log.Printf("Error disparando worker: %v", err)[m

@@ -99,7 +99,7 @@ case 1:
 writeJSON(out, 200, `{"type":1}`)
 return
 case 2:
-go dispararWorker(payload.Data.Name, payload.Token, payload.ChannelID)
+dispararWorker(payload.Data.Name, payload.Token, payload.ChannelID)
 writeJSON(out, 200, `{"type":5}`)
 return
 default:
@@ -128,7 +128,7 @@ return
 req.Header.Set("Content-Type", "application/json")
 req.Header.Set("x-internal-secret", sharedSecret)
 
-client := &http.Client{Timeout: 2 * time.Second}
+client := &http.Client{Timeout: 1500 * time.Millisecond}
 _, err = client.Do(req)
 if err != nil {
 log.Printf("Error disparando worker: %v", err)

@@ -1,8 +1,9 @@
 FROM fnproject/go:1.23-dev as build-stage
 WORKDIR /function
-RUN microdnf install -y git ca-certificates && microdnf clean all
 WORKDIR /go/src/func/
 ENV GO111MODULE=on
+ENV GOPROXY=https://proxy.golang.org,direct
+ENV GOSUMDB=sum.golang.org
 COPY . .
 RUN go get github.com/fnproject/fdk-go@latest
 RUN go mod tidy

@@ -79,3 +79,7 @@ curl -X POST "https://discord.com/api/v10/applications/$APP_ID/commands" \
 ```
 
 `control-ack-go` reenvÃ­a el nombre del comando y `control-worker` elige la VM segÃºn el sufijo `-mods`.
+
+## Evitar que Discord falle por arranque en frío
+
+Discord exige respuesta en 3 segundos. Si la Function control-ack-go lleva minutos sin usarse, su arranque en frío supera ese límite. Se resuelve con un Health Check de OCI (HTTP GET cada minuto a la ruta /discord/interactions del API Gateway), que obliga a permitir GET en esa ruta. Además, el aviso al worker se envía antes de responder, porque OCI congela el contenedor al terminar la respuesta y un envío en segundo plano puede perderse.
