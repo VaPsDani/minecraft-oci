@@ -1,0 +1,27 @@
+# Secretos y credenciales
+.env
+*.env
+!*.env.example
+wallet/
+*.key
+*.pem
+
+# Datos del servidor y backups
+data/
+*.tar.gz
+*.tgz
+
+# Mods y paquetes (sus licencias no permiten redistribuirlos)
+mods-extra/
+*.jar
+*.mrpack
+*.zip
+pack-tlauncher/
+
+# Contenido descargado de terceros
+rag/wiki_cache.json
+
+# Varios
+*.bak
+__pycache__/
+.oci/

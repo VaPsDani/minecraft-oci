@@ -1,0 +1,80 @@
+# Servidor con mods: NeoForge 1.21.1 + contenedores auxiliares + bot RAG "Tincopa".
+# Las variables ${...} se leen del archivo .env de esta carpeta (ver .env.example).
+services:
+  mc-mods:
+    image: itzg/minecraft-server:java21
+    container_name: mc-mods
+    restart: unless-stopped
+    ports:
+      - "25565:25565"
+      - "127.0.0.1:25575:25575"   # RCON solo accesible desde la propia VM
+    environment:
+      EULA: "TRUE"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      MEMORY: "14G"
+      USE_AIKAR_FLAGS: "true"
+      TZ: America/Lima
+      MOTD: "Servidor con mods"
+      DIFFICULTY: normal
+      MAX_PLAYERS: 20
+      VIEW_DISTANCE: 10
+      SIMULATION_DISTANCE: 8
+      ALLOW_FLIGHT: "true"        # algunos objetos de Relics/Artifacts dan saltos muy altos
+      ONLINE_MODE: "FALSE"
+      ENABLE_RCON: "true"
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+      # Versiones fijas: el servidor y el modpack de los jugadores deben coincidir exactamente
+      MODRINTH_PROJECTS: "jei:19.76.1.484,when-dungeons-arise:2.1.68,security-craft:v1.10.2.1,yungs-better-end-island:1.21.1-NeoForge-3.1.2,evilcraft:1.21.1-1.2.103,l_enders-cataclysm:3.33,waystones:21.1.48+neoforge-1.21.1,relics-mod:0.10.7.8,artifacts:13.2.5,geckolib:4.9.6,modernfix:5.28.0+mc1.21.1,ferrite-core:7.0.3-neoforge,chunky:1.4.23,shatterbyte-lib:aIleBDMN,lootr:1.21.1-1.11.38.127,mowzies-mobs:1.8.2,jade:15.10.6+neoforge"
+      MODRINTH_DOWNLOAD_DEPENDENCIES: required
+      MODRINTH_ALLOWED_VERSION_TYPE: beta
+    volumes:
+      - ./data:/data
+      - ./mods-extra:/mods:ro     # jars que no estan en Modrinth (ver tools/descargar-mods-extra.sh)
+
+  backup:
+    build: ../../sidecars/backup
+    container_name: mc-backup
+    restart: unless-stopped
+    network_mode: "host"
+    environment:
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+      BACKUP_PREFIX: "backups-mods/"
+      RETENTION: "1 day ago"
+    volumes:
+      - ./data:/data:ro
+
+  producer:
+    build: ../../sidecars/producer
+    container_name: mc-producer
+    restart: unless-stopped
+    network_mode: "host"
+    environment:
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+      STREAM_OCID: "${STREAM_OCID}"
+      SERVER_NAME: "mods"
+    volumes:
+      - ./data:/data:ro
+
+  autoshutdown:
+    build: ../../sidecars/autoshutdown
+    container_name: mc-autoshutdown
+    restart: unless-stopped
+    network_mode: "host"
+    environment:
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+      INSTANCE_OCID: "${INSTANCE_OCID}"
+      CHECK_INTERVAL_SECONDS: "120"
+      EMPTY_THRESHOLD_SECONDS: "900"
+
+  rag:
+    build: ../../rag
+    container_name: mc-rag
+    restart: unless-stopped
+    network_mode: "host"
+    env_file: ./rag.env           # claves de la base de datos, del wallet y de la API de Claude
+    environment:
+      RCON_PASSWORD: "${RCON_PASSWORD}"
+    volumes:
+      - ./data:/data:ro
+      - ./wallet:/rag/wallet:ro   # wallet de Autonomous Database (nunca se sube al repo)
